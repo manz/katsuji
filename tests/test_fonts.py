@@ -321,3 +321,10 @@ def test_spacing_tracks_every_drawn_glyph(tmp_path: Path) -> None:
 def test_spacing_leaves_a_game_width_alone(tmp_path: Path) -> None:
     build(load(_builtin(tmp_path, "00= \n10=A\n", "spacing = 1\n")))
     assert _font(tmp_path).widths[0x00] == 3
+
+
+def test_the_wicked_m_is_not_an_n() -> None:
+    """The wicked « m » was the « n » with a stroke shaved off: « jamais » read « janais » in ff4's Dark Elf."""
+    wicked = bundled("sumi/16/wicked")
+    atlas, charmap = wicked.atlas, wicked.charmap
+    assert atlas.ink_width(charmap["m"]) > atlas.ink_width(charmap["n"])
