@@ -74,3 +74,41 @@ def test_a_file_of_one_pointer_sets_pointers_a_line_apart() -> None:
 
 def test_ids_sort_by_their_numbers() -> None:
     assert sorted(["45:100", "45:12", "menu:A", "45:2"], key=sn.natural) == ["45:2", "45:12", "45:100", "menu:A"]
+
+
+AREAS = """<?xml version="1.0" encoding="utf-8"?>
+<sn:areas xmlns:sn="http://snes.ninja/ScriptNS">
+<sn:area id="38">
+<sn:string index="0">Maître Yang![end]</sn:string>
+<sn:string index="1" speaker="yang">Un &amp; deux[end]</sn:string>
+</sn:area>
+<sn:area id="39">
+<sn:string index="0">Trois[end]</sn:string>
+</sn:area>
+</sn:areas>
+"""
+
+
+@pytest.fixture
+def areas(tmp_path: Path) -> Path:
+    path = tmp_path / "bank2.xml"
+    path.write_text(AREAS, encoding="utf-8")
+    return path
+
+
+def test_an_area_string_reads_as_its_area_dot_index(areas: Path) -> None:
+    assert sn.read(areas)[1] == sn.Message("bank2", "38.1", "Un & deux[end]", {"speaker": "yang"})
+
+
+def test_area_strings_read_in_file_order(areas: Path) -> None:
+    assert [message.id for message in sn.read(areas)] == ["38.0", "38.1", "39.0"]
+
+
+def test_writing_an_area_string_changes_only_its_text(areas: Path) -> None:
+    sn.write(areas, "39.0", "Quatre <fin>")
+    assert areas.read_text(encoding="utf-8") == AREAS.replace(">Trois[end]<", ">Quatre &lt;fin&gt;<")
+
+
+def test_an_area_string_not_in_the_file_is_refused(areas: Path) -> None:
+    with pytest.raises(ValueError, match=r"38\.5"):
+        sn.write(areas, "38.5", "Cinq")
